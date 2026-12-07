@@ -3,6 +3,7 @@ import { Command, MenuItem, Panel, Plugin, Slot, Style, type PanelTab } from "@o
 import { Usage } from "./rpc"
 import { selectMeters, meterTitle } from "./display-logic.mjs"
 import { translate, intervals, validInterval } from "./preferences.mjs"
+import { checkedNote } from "./freshness.mjs"
 
 type Meter = {
   id: string
@@ -119,6 +120,7 @@ export default Plugin.define({
       }
     })()
 
+
     const tab: PanelTab = {
       id: "main",
       get title() {
@@ -213,7 +215,7 @@ function HeaderUsage(props: {
   }
   return (
     <div class="provider-usage-header" style={{ display: props.active() ? "flex" : "none" }}>
-      <button type="button" title={translate(modeTitle(props.mode()), props.language())} onClick={() => props.open()}>
+      <button type="button" title={snapshotTitle(props.snapshot(), props.error(), props.language(), props.mode())} onClick={() => props.open()}>
         {shown().length === 0 ? (
           <span title={translate(props.error() || props.snapshot()?.providers[0]?.detail || "Нет данных лимитов", props.language())}>{translate("Codex: нет данных", props.language())}</span>
         ) : (
@@ -265,7 +267,7 @@ function UsageView(props: {
         <section>
           <div class="name">
             <strong>{provider.name}</strong>
-            <span class="detail">{translate(provider.stale ? "! Последние данные: обновление не удалось" : status(provider), props.language)}</span>
+            <span class="detail">{translate(!provider.stale ? status(provider) : "! Последние данные: обновление не удалось", props.language)}</span>
           </div>
           {provider.meters.map((meter) => (
             <div>
@@ -284,6 +286,9 @@ function UsageView(props: {
           ))}
         </section>
       ))}
+      {props.snapshot?.providers?.[0] && (props.snapshot.providers[0].stale || props.error) ? (
+        <p class="detail">{props.snapshot.providers[0].detail || props.error}</p>
+      ) : null}
     </div>
   )
 }
@@ -354,6 +359,28 @@ function modeLabel(mode: DisplayMode) {
 
 function modeTitle(mode: DisplayMode) {
   return mode === "remaining" ? "Остаток лимитов" : "Лимиты провайдеров"
+}
+
+// The header tooltip says when the numbers were read, so an unchanged figure cannot hide a broken refresh.
+function snapshotTitle(snapshot?: Snapshot, error?: string, language = "ru", mode: DisplayMode = "remaining") {
+  const lines = [translate(modeTitle(mode), language)]
+  for (const provider of snapshot?.providers ?? []) {
+    const meters = provider.meters
+      .map((meter) => `${translate(meter.label, language)} ${translate(percentText(meter.usedPercent, mode), language)}`)
+      .join(" · ")
+    if (meters) lines.push(meters)
+  }
+  const note = checkedNote(snapshot)
+  if (note) lines.push(note)
+  const account = (snapshot?.providers ?? []).find((provider) => provider.accountLabel)?.accountLabel
+  if (account) lines.push(`аккаунт: ${account}`)
+  if (providerStale(snapshot) || !(snapshot?.providers ?? []).length) lines.push(translate("! Последние данные: обновление не удалось", language))
+  if (error) lines.push(translate(error, language))
+  return lines.join("\n")
+}
+
+function providerStale(snapshot?: Snapshot) {
+  return (snapshot?.providers ?? []).some((provider) => provider.stale)
 }
 
 function percentClass(usedPercent: number, mode: DisplayMode) {

@@ -16,10 +16,13 @@ function context() {
   let selected = 'account-a'
   let handler
   return {
-    integration: { connection: {
-      active: async () => selected ? { type: 'credential', id: selected } : undefined,
-      resolve: async () => ({ type: 'oauth', access: 'synthetic-test-value', metadata: { accountID: 'synthetic-account' } }),
-    } },
+    integration: {
+      connection: {
+        active: async () => selected ? { type: 'credential', id: selected } : undefined,
+        resolve: async () => ({ type: 'oauth', access: 'synthetic-test-value', metadata: { accountID: 'synthetic-account' } }),
+      },
+      get: async () => ({ data: { connections: [{ id: 'account-a', label: 'Synthetic A' }, { id: 'account-b', label: 'Synthetic B' }] } }),
+    },
     rpc: { register: async (_contract, methods) => { handler = methods.snapshot; return { dispose() {} } } },
     select(value) { selected = value },
     snapshot(input = {}) { return handler(input) },

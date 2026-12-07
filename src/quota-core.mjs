@@ -1,5 +1,11 @@
 export const NORMAL_INTERVAL = 300_000
 export const RETRY_INTERVAL = 30_000
+// A rejected login or a blocked region does not recover in half a minute: retrying it hammers the provider.
+export const PERMANENT_RETRY_INTERVAL = 15 * 60_000
+
+export function retryDelay(permanent) {
+  return permanent ? PERMANENT_RETRY_INTERVAL : RETRY_INTERVAL
+}
 
 export function record(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : undefined
@@ -52,7 +58,7 @@ export function createQuotaCache() {
   return {
     get(account, fresh = false, now = Date.now(), interval = NORMAL_INTERVAL) {
       const value = entries.get(account)
-      if (!value || fresh || now - value.checkedAt >= (value.retry ? RETRY_INTERVAL : interval)) return
+      if (!value || fresh || now - value.checkedAt >= (value.retry ? retryDelay(value.permanent) : interval)) return
       return { checkedAt: value.checkedAt, providers: [value.provider] }
     },
     update(account, provider, now = Date.now()) {
@@ -60,11 +66,16 @@ export function createQuotaCache() {
       const success = provider.state === 'ready' && provider.meters.length > 0
       const last = success ? { provider, at: now } : previous?.last
       const visible = provider.state === 'unavailable' && last
-        ? { ...last.provider, stale: true, lastSuccess: last.at, detail: 'Не удалось обновить; показаны последние данные' }
+        ? { ...last.provider, stale: true, lastSuccess: last.at, detail: `Не удалось обновить; показаны последние данные (${provider.detail ?? 'ошибка запроса'})` }
         : provider
-      const value = { checkedAt: now, provider: visible, last, retry: provider.state === 'unavailable' }
+      const value = { checkedAt: now, provider: visible, last, retry: provider.state === 'unavailable', permanent: Boolean(provider.permanent) }
       entries.set(account, value)
       return { checkedAt: now, providers: [visible] }
+    },
+    // The account that was just read, so the header can say which figures the numbers belong to.
+    account(now = Date.now()) {
+      for (const [id, value] of entries) if (value.retry === false) return { id, at: value.checkedAt }
+      return undefined
     },
   }
 }

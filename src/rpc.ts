@@ -23,6 +23,8 @@ const provider = {
     detail: { type: "string" },
     stale: { type: "boolean" },
     lastSuccess: { type: "number" },
+    permanent: { type: "boolean" },
+    accountLabel: { type: "string" },
     meters: { type: "array", items: meter },
   },
   required: ["id", "name", "state", "meters"],
