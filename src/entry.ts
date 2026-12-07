@@ -41,7 +41,10 @@ export default Plugin.define({
       if (line === lastLogged) return
       lastLogged = line
       try {
-        void (ctx.app as { log?: (entry: { level: "info" | "warn"; message: string }) => unknown } | undefined)?.log?.({ level, message: `provider-usage: ${line}` })
+        const entry = { level, message: `provider-usage: ${line}` }
+        const logger = (ctx.app as { log?: (value: typeof entry) => unknown } | undefined)?.log
+        if (typeof logger === "function") void logger(entry)
+        else console.log(entry.message)
       } catch {
         // Logging must never break the quota refresh.
       }
