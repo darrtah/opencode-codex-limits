@@ -1,6 +1,6 @@
-﻿{
+{
   "name": "opencode-codex-limits-desktop",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Russian-language Codex quota meter for OpenCode Desktop: reset times, account-aware caching and stale-data warnings.",
   "repository": {
     "type": "git",

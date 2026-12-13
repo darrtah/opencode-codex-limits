@@ -10,6 +10,7 @@ source = source.replace('import { Plugin } from "@opencode/plugin"', 'const Plug
 source = source.replace('import { Usage } from "./contract"', 'const Usage = {}')
 source = source.replace('"./quota-core.mjs"', JSON.stringify(new URL('../src/quota-core.mjs', import.meta.url).href))
 source = source.replace('"./preferences.mjs"', JSON.stringify(new URL('../src/preferences.mjs', import.meta.url).href))
+source = source.replace('"./log-file.mjs"', JSON.stringify(new URL('../src/log-file.mjs', import.meta.url).href))
 const { default: plugin } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
 
 function context() {

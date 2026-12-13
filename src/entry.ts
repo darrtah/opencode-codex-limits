@@ -2,6 +2,7 @@ import { Plugin } from "@opencode/plugin"
 import { Usage } from "./contract"
 import { createQuotaCache, parseUsage } from "./quota-core.mjs"
 import { validInterval } from "./preferences.mjs"
+import { logFailure } from "./log-file.mjs"
 
 type Meter = {
   id: string
@@ -68,7 +69,9 @@ export default Plugin.define({
       if (provider.state === "ready" && provider.meters.length) {
         log("info", "refreshed", { accountID, ms: Date.now() - started, meters: provider.meters.map((meter) => `${meter.label} ${meter.usedPercent}%`) })
       } else {
-        log("warn", "refresh failed", { accountID, ms: Date.now() - started, state: shown.state, detail: shown.detail, stale: shown.stale, lastSuccess: shown.lastSuccess })
+        const line = `refresh failed ${JSON.stringify({ accountID, ms: Date.now() - started, state: shown.state, detail: shown.detail, stale: shown.stale, lastSuccess: shown.lastSuccess })}`
+        log("warn", line)
+        logFailure(`provider-usage: ${line}`)
       }
       return updated
     }
